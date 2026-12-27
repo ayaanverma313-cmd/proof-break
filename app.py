@@ -22,7 +22,12 @@ try:
     if result["status"]=="counterexample":
         st.subheader(f"Revisit line {result['line']}")
         st.code(result["equation"])
-        st.write("Try "+", ".join(f"{k} = {v}" for k,v in result["assignment"].items())+". "+result["detail"])
+        assignment = ", ".join(f"{k} = {v}" for k, v in result["assignment"].items())
+        if assignment:
+            st.write(f"Try {assignment}.")
+        st.write(result["detail"])
+        st.caption("The same values work through every row before the last.")
+        st.table(result["trace"])
         st.info(result["question"])
     else:st.info(result["detail"])
 except (ValueError,SyntaxError,ArithmeticError) as e:st.warning(str(e))

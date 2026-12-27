@@ -35,6 +35,25 @@ def evaluate(node,values):
     if max(a.numerator.bit_length(),a.denominator.bit_length(),b.numerator.bit_length(),b.denominator.bit_length())>512:raise ValueError("Expression is too large.")
     return a**int(b) if isinstance(node.op,ast.Pow) else OPS[type(node.op)](a,b)
 
+def witness_trace(lines, equations, point):
+    """Replay only the failing assignment, keeping exact rational values."""
+    rows = []
+    for i, (left, right) in enumerate(equations):
+        sides = []
+        for side in (left, right):
+            try:
+                sides.append(str(evaluate(side, point)))
+            except ZeroDivisionError:
+                sides.append("undefined")
+        rows.append({
+            "Line": i + 1,
+            "Equation": lines[i],
+            "Left": sides[0],
+            "Right": sides[1],
+        })
+    return rows
+
+
 def inspect_chain(text):
     lines=[line.strip() for line in text.splitlines() if line.strip()]
     if not 2<=len(lines)<=30:raise ValueError("Enter 2 to 30 equations, starting with a premise.")
@@ -57,7 +76,8 @@ def inspect_chain(text):
                 detail=f"The two sides evaluate to {a} and {b}."
             except ZeroDivisionError:detail="A denominator evaluates to zero."
             if i:
-                return {"status":"counterexample","line":i+1,"equation":lines[i],"assignment":point,"detail":detail,"question":"Which operation lets you move from the preceding line to this one for these values?"}
+                trace = witness_trace(lines, equations[:i + 1], point)
+                return {"status":"counterexample","trace":trace,"line":i+1,"equation":lines[i],"assignment":point,"detail":detail,"question":"Which operation lets you move from the preceding line to this one for these values?"}
         points=surviving
         if not points:return {"status":"inconclusive","detail":"No sampled assignment satisfies the premise."}
     return {"status":"inconclusive","detail":f"No counterexample among {len(points)} assignments satisfying the premise. Finite sampling cannot establish a proof."}
